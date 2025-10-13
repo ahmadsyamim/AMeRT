@@ -22,8 +22,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['verify_payment']))
 {
     $transaction_id = $connect->real_escape_string($_POST['transaction_id']);
     
+	//$sql = "SELECT * FROM staff";
+	
     // Update transaction status to paid
-    $sql = "UPDATE recycling_transactions SET status = 'paid', verified_by = {$_SESSION['staff_id']},verified_at = NOW() WHERE transaction_id = $transaction_id";
+    $sql = "UPDATE recycling_transactions SET status = 'paid', verified_by = '".$_SESSION['staff_name']."', verified_at = NOW() WHERE transaction_id = $transaction_id";	
     
     if ($connect->query($sql)) 
 	{
@@ -40,21 +42,46 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['verify_payment']))
 
 // Get pending transactions
 $pending_transactions = [];
-$sql = "SELECT rt.*, c.customer_name, c.customer_ic, c.customer_phone 
-        FROM recycling_transactions rt 
+$sql = "SELECT rt.*, c.customer_name, c.customer_ic, c.customer_phone
+        FROM recycling_transactions rt
         JOIN customer c ON rt.customer_id = c.customer_id 
         WHERE rt.status = 'pending' 
         ORDER BY rt.transaction_date DESC";
+		
+		
 $result = $connect->query($sql);
 
-if ($result) {
-    while ($row = $result->fetch_assoc()) {
+if ($result) 
+{
+    while ($row = $result->fetch_assoc()) 
+	{
         $pending_transactions[] = $row;
     }
 }
 
+
+// Get approve transactions
+$approved_transaction = [];
+$sql_approve = "SELECT rt.*, c.customer_name, c.customer_ic, c.customer_phone
+        FROM recycling_transactions rt
+        JOIN customer c ON rt.customer_id = c.customer_id 
+        WHERE rt.status = 'paid' 
+        ORDER BY rt.transaction_date DESC";
+		
+		
+$result_approve = $connect->query($sql_approve);
+
+if ($result_approve) 
+{
+    while ($row = $result_approve->fetch_assoc()) 
+	{
+        $approved_transaction[] = $row;
+    }
+}
+
 // Get transaction items for a specific transaction
-function getTransactionItems($transaction_id) {
+function getTransactionItems($transaction_id) 
+{
     global $connect;
     
     $items = [];
@@ -62,10 +89,13 @@ function getTransactionItems($transaction_id) {
             FROM transaction_items ti 
             JOIN item_types it ON ti.type_id = it.type_id 
             WHERE ti.transaction_id = $transaction_id";
+			
     $result = $connect->query($sql);
     
-    if ($result) {
-        while ($row = $result->fetch_assoc()) {
+    if ($result) 
+	{
+        while ($row = $result->fetch_assoc()) 
+		{
             $items[] = $row;
         }
     }
@@ -126,32 +156,33 @@ function getTransactionItems($transaction_id) {
                 </svg>
             </button>
         </div>
-        <nav id="mobile-menu" class="mobile-menu md:ml-4 w-full md:w-auto mt-4 md:mt-0 hidden md:block">
-            <div class="flex flex-col md:flex-row space-y-2 md:space-y-0 md:space-x-2 w-full">
-                <a href="index.php" class="nav-link px-4 py-2 rounded-lg hover:bg-gray-100 transition">Home</a>
-                <a href="staff.php" class="nav-link px-4 py-2 rounded-lg hover:bg-gray-100 transition">Staff Portal</a>
-                <a href="admin_staff.php" class="nav-link px-4 py-2 rounded-lg bg-blue-100 text-blue-800 font-semibold hover:bg-blue-200 transition">Admin Portal</a>
-                
-                <!-- Dropdown for user menu with logout -->
-                <div class="relative inline-block text-left">
-                    <button type="button" class="inline-flex justify-center items-center px-4 py-2 rounded-lg btn-blue text-white font-semibold hover:bg-blue-800 transition" id="user-menu-button">
-                        Hi, <?php echo htmlspecialchars($_SESSION['staff_name']); ?> ▼
-                    </button>
-                    
-                    <div class="origin-top-right absolute right-0 mt-2 w-48 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 hidden" id="user-menu">
-                        <div class="py-1" role="menu" aria-orientation="vertical">
-                            <span class="block px-4 py-2 text-sm text-gray-700 border-b">
-                                Logged in as:<br>
-                                <strong><?php echo htmlspecialchars($_SESSION['staff_name']); ?></strong>
-                            </span>
-                            <a href="logout_staff.php" class="block px-4 py-2 text-sm text-white bg-red-600 hover:bg-red-700 transition" role="menuitem">
-                                Logout
-                            </a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </nav>
+		<nav id="mobile-menu" class="mobile-menu md:ml-4 w-full md:w-auto mt-4 md:mt-0 hidden md:block">
+			<div class="flex flex-col md:flex-row space-y-2 md:space-y-0 md:space-x-2 w-full">
+				<a href="index.php" class="nav-link px-4 py-2 rounded-lg <?php echo isActivePage('index.php'); ?>">Home</a>
+				<a href="staff.php" class="nav-link px-4 py-2 rounded-lg <?php echo isActivePage('admin_staff.php'); ?>">Admin Portal</a>
+				<a href="customer.php" class="nav-link px-4 py-2 rounded-lg <?php echo isActivePage('customer.php'); ?>">Customer Portal</a>
+				<a href="admin.php" class="nav-link px-4 py-2 rounded-lg <?php echo isActivePage('admin.php'); ?>">Admin Dashboard</a>
+				
+				<!-- Dropdown for user menu with logout -->
+				<div class="relative inline-block text-left">
+					<button type="button" class="inline-flex justify-center items-center nav-link px-4 py-2 rounded-lg btn-green text-white font-semibold" id="user-menu-button">
+						Hi, <?php echo $_SESSION['staff_name']; ?> ▼
+					</button>
+					
+					<div class="origin-top-right absolute right-0 mt-2 w-48 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 hidden" id="user-menu">
+						<div class="py-1" role="menu" aria-orientation="vertical">
+							<span class="block px-4 py-2 text-sm text-gray-700 border-b">
+								Logged in as:<br>
+								<strong><?php echo $_SESSION['staff_name']; ?></strong>
+							</span>
+							<a href="logout_staff.php" class="block px-4 py-2 text-sm text-white bg-red-600 hover:bg-red-700" role="menuitem">
+								Logout
+							</a>
+						</div>
+					</div>
+				</div>
+			</div>
+		</nav>
     </header>
 
     <main class="space-y-8">
@@ -173,8 +204,7 @@ function getTransactionItems($transaction_id) {
                                 <th class="py-2 px-4">Date</th>
                                 <th class="py-2 px-4">Customer</th>
                                 <th class="py-2 px-4">Amount</th>
-                                <th class="py-2 px-4">Points</th>
-                                <th class="py-2 px-4">Action</th>
+                                <th class="py-2 px-4 text-center">Action</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -187,13 +217,24 @@ function getTransactionItems($transaction_id) {
                                     <small class="text-gray-500">IC: <?php echo htmlspecialchars($transaction['customer_ic']); ?></small>
                                 </td>
                                 <td class="py-2 px-4"><?php echo formatCurrency($transaction['total_amount']); ?></td>
-                                <td class="py-2 px-4"><?php echo $transaction['total_points']; ?></td>
-                                <td class="py-2 px-4">
+                                <td class="py-2 px-4 text-center">
                                     <button onclick="viewTransaction(<?php echo $transaction['transaction_id']; ?>)" class="btn-blue text-white text-sm py-1 px-3 rounded hover:bg-blue-700 transition">View Details</button>
+									<form method="POST" action="admin_staff.php" class="inline-block">
+										<input type="hidden" name="transaction_id" value="<?php echo $transaction['transaction_id']; ?>">
+										<button type="submit" name="verify_payment" class="btn-green text-white text-sm py-1 px-3 rounded hover:bg-green-700 transition">Verify Payment</button>
+									</form>
+									<!--
+									<form method="POST" action="receipt.php" class="inline-block" target="_blank">
+										<input type="hidden" name="transaction_id" value="<?php echo $transaction['transaction_id']; ?>">
+										<button type="submit" name="print_receipt" class="btn-red text-white text-sm py-1 px-3 rounded hover:bg-red-700 transition">Print Receipt</button>
+									</form>
+									<!--
                                     <form method="POST" class="inline-block">
                                         <input type="hidden" name="transaction_id" value="<?php echo $transaction['transaction_id']; ?>">
                                         <button type="submit" name="verify_payment" class="btn-green text-white text-sm py-1 px-3 rounded hover:bg-green-700 transition">Verify Payment</button>
+									   <button type="submit" name="verify_payment" class="btn-red text-white text-sm py-1 px-3 rounded hover:bg-red-700 transition">Print Receipt</button>
                                     </form>
+									-->
                                 </td>
                             </tr>
                             <!-- Details row -->
@@ -203,11 +244,71 @@ function getTransactionItems($transaction_id) {
                                     <?php $items = getTransactionItems($transaction['transaction_id']); ?>
                                     <ul class="list-disc list-inside mt-2">
                                         <?php foreach ($items as $item): ?>
-                                        <li><?php echo $item['weight']; ?>kg of <?php echo htmlspecialchars($item['type_name']); ?> - <?php echo formatCurrency($item['subtotal']); ?> (<?php echo $item['points_earned']; ?> points)</li>
+                                        <li><?php echo $item['weight']; ?>kg of <?php echo htmlspecialchars($item['type_name']); ?> - <?php echo formatCurrency($item['subtotal']); ?></li>
                                         <?php endforeach; ?>
                                     </ul>
                                 </td>
                             </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php else: ?>
+                <p class="text-gray-600">No pending transactions at the moment.</p>
+            <?php endif; ?>
+        </div>
+		
+		<div class="bg-white p-6 rounded-xl shadow-2xl">
+            <h2 class="text-2xl font-bold text-blue-800 mb-4 border-b pb-2">Approved Transactions</h2>
+            
+            <?php if (count($approved_transaction) > 0): ?>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left">
+                        <thead class="bg-gray-100">
+                            <tr>
+                                <th class="py-2 px-4">Transaction ID</th>
+                                <th class="py-2 px-4">Date</th>
+                                <th class="py-2 px-4">Customer</th>
+                                <th class="py-2 px-4">Amount</th>
+                                <th class="py-2 px-4">Status</th>
+								<th class="py-2 px-4">Verified By</th>
+								<th class="py-2 px-4"> </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($approved_transaction as $approved): ?>
+                            <tr class="border-b">
+                                <td class="py-2 px-4">#<?php echo $approved['transaction_id']; ?></td>
+                                <td class="py-2 px-4"><?php echo $approved['transaction_date']; ?></td>
+                                <td class="py-2 px-4">
+                                   <?php echo htmlspecialchars($approved['customer_name']); ?><br>
+                                    <small class="text-gray-500">IC: <?php echo htmlspecialchars($approved['customer_ic']); ?></small> <!-- appear below name smally -->
+                                </td>
+                                <td class="py-2 px-4"><?php echo formatCurrency($approved['total_amount']); ?></td>
+                                <td class="py-2 px-4"><?php echo $approved['status'] ?></td>
+							   <td class="py-2 px-4"><?php echo $approved['verified_by'] ?></td>
+							   <td class="py-2 px-4">
+									<button onclick="viewTransaction('approved-<?php echo $approved['transaction_id']; ?>')" class="btn-blue text-white text-sm py-1 px-3 rounded hover:bg-blue-700 transition">View Details</button>
+									<form method="POST" action="receipt.php" class="inline-block" target="_blank">
+										<input type="hidden" name="transaction_id" value="<?php echo $approved['transaction_id']; ?>">
+										<button type="submit" name="print_receipt" class="btn-red text-white text-sm py-1 px-3 rounded hover:bg-red-700 transition">Print Receipt</button>
+									</form>
+								</td>
+                            </tr>
+							<!-- Details row -->
+							<tr id="details-approved-<?php echo $approved['transaction_id']; ?>" class="hidden bg-green-50">
+								<td colspan="7" class="py-3 px-4">
+									<h4 class="font-semibold">Transaction Items:</h4>
+									<?php $items = getTransactionItems($approved['transaction_id']); ?>
+									<ul class="list-disc list-inside mt-2">
+										<?php foreach ($items as $item): ?>
+										<li><?php echo $item['weight']; ?>kg of <?php echo htmlspecialchars($item['type_name']); ?> - <?php echo formatCurrency($item['subtotal']); ?></li>
+										<?php endforeach; ?>
+									</ul>
+									<p class="mt-2 text-sm text-gray-500">Verified at: <?php echo $approved['verified_at']; ?></p>
+								</td>
+							</tr>
+
                             <?php endforeach; ?>
                         </tbody>
                     </table>
@@ -221,24 +322,39 @@ function getTransactionItems($transaction_id) {
 
 <script>
 // Toggle mobile menu
-function toggleMobileMenu() {
+function toggleMobileMenu() 
+{
     const menu = document.getElementById('mobile-menu');
     menu.classList.toggle('hidden');
 }
 
 // Toggle transaction details
-function viewTransaction(transactionId) {
+function viewTransaction(transactionId)
+ {
     const detailsRow = document.getElementById('details-' + transactionId);
-    if (detailsRow) {
+    if (detailsRow)		
+	{
+        detailsRow.classList.toggle('hidden');
+    }
+}
+
+// toggle approved transaction to view details
+function viewTransaction(rowId) 
+{
+    const detailsRow = document.getElementById('details-' + rowId);
+    if (detailsRow) 
+	{
         detailsRow.classList.toggle('hidden');
     }
 }
 
 // Toggle user dropdown menu
-function toggleUserMenu(event) {
+function toggleUserMenu(event)
+ {
     event.stopPropagation();
     const userMenu = document.getElementById('user-menu');
-    if (userMenu) {
+    if (userMenu) 
+	{
         userMenu.classList.toggle('hidden');
     }
 }
@@ -247,29 +363,36 @@ function toggleUserMenu(event) {
 document.addEventListener('DOMContentLoaded', function() {
     // Setup user menu button
     const userMenuButton = document.getElementById('user-menu-button');
-    if (userMenuButton) {
+    if (userMenuButton) 
+	{
         userMenuButton.addEventListener('click', toggleUserMenu);
     }
     
     // Close dropdown when clicking outside
-    document.addEventListener('click', function(event) {
+    document.addEventListener('click', function(event) 
+	{
         const userMenu = document.getElementById('user-menu');
         const userMenuButton = document.getElementById('user-menu-button');
         
         if (userMenu && userMenuButton && 
             !userMenu.contains(event.target) && 
-            !userMenuButton.contains(event.target)) {
+            !userMenuButton.contains(event.target)) 
+			{
             userMenu.classList.add('hidden');
         }
     });
     
     // Check for new transactions every 10 seconds
-    setInterval(function() {
+    setInterval(function() 
+	{
         fetch('check_new_transactions.php')
             .then(response => response.json())
-            .then(data => {
-                if (data.new_transactions > 0) {
-                    if (confirm('There are ' + data.new_transactions + ' new transaction(s) waiting for verification. Click OK to view them.')) {
+            .then(data => 
+			{
+                if (data.new_transactions > 0) 
+				{
+                    if (confirm('There are ' + data.new_transactions + ' new transaction(s) waiting for verification. Click OK to view them.')) 
+					{
                         location.reload();
                     }
                 }

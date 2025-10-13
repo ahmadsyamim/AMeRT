@@ -1,0 +1,7 @@
+body { font-family: 'Inter', sans-serif; }
+    .btn-green { background-color: #16B981; }
+    .btn-green:hover { background-color: #059669; }
+    .btn-blue { background-color: #1E3A8A; }
+    .btn-blue:hover { background-color: #1E40AF; }
+    .btn-red { background-color: #EF4444; }
+    .btn-red:hover { background-color: #DC2626; }

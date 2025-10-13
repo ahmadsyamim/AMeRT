@@ -1,6 +1,6 @@
 <?php
 include('config.php');
-include('sessionadmin.php');
+include('sessionadmin.php'); // session_start()  for sessionadmin is here
 
 // Redirect if already logged in
 redirectIfLoggedIn();

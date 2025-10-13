@@ -114,7 +114,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['reset_password'])) {
                     <div class="dropdown-content">
                         <a href="edit_profile.php" class="px-4 py-2">Edit Profile</a>
 						<a href="reset_password.php" class="px-4 py-2 bg-blue-100 text-blue-800 font-semibold ">Reset Password</a>
-                        <a href="reports.php" class="px-4 py-2">Advanced Reports</a>
+                        <a href="reports.php" class="px-4 py-2">Reports</a>
                         <a href="logout.php" class="px-4 py-2 text-red-600 font-semibold">Logout</a>
                     </div>
                 </div>

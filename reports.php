@@ -16,8 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['generate_report']))
     if ($report_type === 'sales') 
 	{
         $sql = "SELECT rt.transaction_date, c.customer_name, c.customer_ic, 
-                       GROUP_CONCAT(CONCAT(ti.weight, 'kg ', it.type_name) SEPARATOR ', ') as items,
-                       SUM(ti.subtotal) as total_amount, SUM(ti.points_earned) as total_points
+                       GROUP_CONCAT(CONCAT(ti.weight, 'kg ', it.type_name) SEPARATOR ', ') as items
                 FROM recycling_transactions rt
                 JOIN customer c ON rt.customer_id = c.customer_id
                 JOIN transaction_items ti ON rt.transaction_id = ti.transaction_id
@@ -38,7 +37,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['generate_report']))
     } 
 	else 
 	{ // customers report
-        $sql = "SELECT c.customer_name, c.customer_ic, c.customer_phone, c.customer_points,
+        $sql = "SELECT c.customer_name, c.customer_ic, c.customer_phone,
                        COUNT(rt.transaction_id) as total_transactions,
                        SUM(rt.total_amount) as total_spent,
                        MAX(rt.transaction_date) as last_transaction
@@ -99,9 +98,20 @@ $sql = "SELECT SUM(total_amount) as total_revenue FROM recycling_transactions WH
 $result = $connect->query($sql);
 $stats['today_revenue'] = $result->fetch_assoc()['total_revenue'] ?? 0;
 
-$sql = "SELECT SUM(customer_points) as total_points FROM customer";
-$result = $connect->query($sql);
-$stats['total_points'] = $result->fetch_assoc()['total_points'] ?? 0;
+/* generate report excel
+require_once __DIR__ . '/lib/Post.php';
+$post = new post();
+$postResult = $post->getAllPost();
+$columnResult = $post->getColumnName();
+
+if (! empty($_GET["action"])) 
+{
+    require_once __DIR__ . '/lib/export_service.php';
+    $exportService = new ExportService();
+    $result = $exportService->exportExcel($postResult, $columnResult);
+}
+*/
+
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -173,7 +183,7 @@ $stats['total_points'] = $result->fetch_assoc()['total_points'] ?? 0;
             <a href="index.php" class="flex items-center">
                 <!-- Placeholder for logo -->
                 <img src="logo.jpg" alt="Logo" class="w-10 h-10 mr-3 rounded-full">
-                <h1 class="text-2xl font-bold text-green-500">AMeRT - Advanced Reports</h1>
+                <h1 class="text-2xl font-bold text-green-500">AMeRT - Reports</h1>
             </a>
             <button onclick="toggleMenu()" class="md:hidden p-2 rounded-lg hover:bg-green-100">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
@@ -197,7 +207,7 @@ $stats['total_points'] = $result->fetch_assoc()['total_points'] ?? 0;
                     <div class="dropdown-content">
                         <a href="edit_profile.php" class="px-4 py-2">Edit Profile</a>
 						<a href="reset_password.php" class="px-4 py-2">Reset Password</a>
-                        <a href="reports.php" class="px-4 py-2 bg-blue-100 text-blue-800 font-semibold">Advanced Reports</a>
+                        <a href="reports.php" class="px-4 py-2 bg-blue-100 text-blue-800 font-semibold">Reports</a>
                         <a href="logout.php" class="px-4 py-2 text-red-600 font-semibold">Logout</a>
                     </div>
                 </div>
@@ -267,6 +277,10 @@ $stats['total_points'] = $result->fetch_assoc()['total_points'] ?? 0;
                            class="btn-red text-white font-bold py-2 px-4 rounded-lg">
                             <i class="fa-solid fa-file-pdf mr-2"></i> Export PDF
                         </a>
+						<a href="post.php?start_date=<?php echo $start_date; ?>&end_date=<?php echo $end_date; ?>&report_type=<?php echo $report_type; ?>" 
+                           class="btn-green text-white font-bold py-2 px-4 rounded-lg">
+                            <i class="fa-solid fa-file-excel mr-2"></i> Export Excel
+                        </a>
                     </div>
                 </div>
             </div>
@@ -307,29 +321,39 @@ $stats['total_points'] = $result->fetch_assoc()['total_points'] ?? 0;
             </div>
 
             <!-- Detailed Data Table -->
-            <div class="bg-white p-6 rounded-xl shadow-lg chart-container">
-                <h3 class="text-xl font-semibold mb-4">Detailed Report Data</h3>
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left">
-                        <thead class="bg-gray-100">
-                            <tr>
-                                <?php foreach (array_keys($report_data[0]) as $column): ?>
-                                <th class="py-2 px-4"><?php echo ucwords(str_replace('_', ' ', $column)); ?></th>
-                                <?php endforeach; ?>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php foreach ($report_data as $row): ?>
-                            <tr class="border-b">
-                                <?php foreach ($row as $value): ?>
-                                <td class="py-2 px-4"><?php echo $value; ?></td>
-                                <?php endforeach; ?>
-                            </tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
+           <div class="bg-white p-6 rounded-xl shadow-lg chart-container">
+			<h3 class="text-xl font-semibold mb-4">Detailed Report Data</h3>
+				<div class="overflow-x-auto">
+					<table class="w-full text-left">
+						<thead class="bg-gray-100">
+							<tr>
+								<?php foreach (array_keys($report_data[0]) as $column): ?>
+								<th class="py-2 px-4"><?php echo ucwords(str_replace('_', ' ', $column)); ?></th>
+								<?php endforeach; ?>
+							</tr>
+						</thead>
+						<tbody>
+							<?php foreach ($report_data as $row): ?>
+							<tr class="border-b">
+								<?php foreach ($row as $key => $value): ?>
+								<td class="py-2 px-4">
+									<?php 
+									// Check if this is the items column and format accordingly
+									if ($key === 'items') {
+										// Replace commas with line breaks for better formatting
+										echo nl2br(str_replace(', ', "\n", $value));
+									} else {
+										echo $value;
+									}
+									?>
+								</td>
+								<?php endforeach; ?>
+							</tr>
+							<?php endforeach; ?>
+						</tbody>
+					</table>
+				</div>
+			</div>
         </div>
 
         <!-- JavaScript for Chart Rendering -->
@@ -369,7 +393,8 @@ $stats['total_points'] = $result->fetch_assoc()['total_points'] ?? 0;
             const chart = new Chart(ctx, 
 			{
                 type: chartType,
-                data: {
+                data: 
+				{
                     labels: labels,
                     datasets: 
 					[{

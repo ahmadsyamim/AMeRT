@@ -55,14 +55,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST')
         $weight = floatval($_POST['weight']);
         
         $price = $item_prices[$type]['price'] * $weight;
-        $points = $item_prices[$type]['points'] * $weight;
         
         $_SESSION['sale_items'][] = 
 		[
             'type' => $type,
             'weight' => $weight,
-            'price' => $price,
-            'points' => $points
+            'price' => $price
         ];
         
         header('Location: staff.php');
@@ -76,7 +74,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST')
 		{
             $customer_id = $_SESSION['active_customer'];
             $total = array_sum(array_column($_SESSION['sale_items'], 'price'));
-            $total_points = array_sum(array_column($_SESSION['sale_items'], 'points'));
             
             // Start transaction
             $connect->begin_transaction();
@@ -84,8 +81,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST')
             try 
 			{
                 // Insert sale - using recycling_transactions table instead of sales
-                $sql = "INSERT INTO recycling_transactions (customer_id, transaction_date, total_amount, total_points) 
-                        VALUES ($customer_id, CURDATE(), $total, $total_points)";
+                $sql = "INSERT INTO recycling_transactions (customer_id, transaction_date, total_amount) 
+                        VALUES ($customer_id, CURDATE(), $total)";
                 $connect->query($sql);
                 $transaction_id = $connect->insert_id;
                 
@@ -101,25 +98,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST')
 					{
                         $type_row = $type_result->fetch_assoc();
                         $type_id = $type_row['type_id'];
-                        
-                        $sql = "INSERT INTO transaction_items (transaction_id, type_id, weight, subtotal, points_earned) 
-                                VALUES ($transaction_id, $type_id, {$item['weight']}, {$item['price']}, {$item['points']})";
+                        $sql = "INSERT INTO transaction_items (transaction_id, type_id, weight, subtotal) 
+                                VALUES ($transaction_id, $type_id, {$item['weight']}, {$item['price']})";
                         $connect->query($sql);
                     }
                 }
                 
-                // Update customer points
-                $sql = "UPDATE customer SET customer_points = customer_points + $total_points 
-                        WHERE customer_id = $customer_id";
-                $connect->query($sql);
-                
                 $connect->commit();
-                $_SESSION['message'] = "Transaction finalized successfully! Total: " . formatCurrency($total) . ", Points: $total_points";
+                $_SESSION['message'] = "Transaction finalized successfully! Total: " . formatCurrency($total);
                 
                 // Clear sale data
                 unset($_SESSION['sale_items']);
                 unset($_SESSION['active_customer']);
-                
             } 
 			catch (Exception $e) 
 			{
@@ -137,7 +127,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST')
     }
 }
 
-// Get customer by IC
+// get customer by IC
 $customer = null;
 if (isset($_GET['search_customer'])) 
 {
@@ -156,12 +146,12 @@ if (isset($_GET['search_customer']))
     }
 }
 
-// Get customer sales history
+// get customer sales history
 $sales_history = [];
 if (isset($_SESSION['active_customer'])) 
 {
     $customer_id = $_SESSION['active_customer'];
-    $sql = "SELECT rt.*, ti.weight, ti.subtotal, ti.points_earned, it.type_name 
+    $sql = "SELECT rt.*, ti.weight, ti.subtotal, it.type_name 
             FROM recycling_transactions rt 
             JOIN transaction_items ti ON rt.transaction_id = ti.transaction_id 
             JOIN item_types it ON ti.type_id = it.type_id 
@@ -181,46 +171,50 @@ if (isset($_SESSION['active_customer']))
 // Get current sale items
 $sale_items = $_SESSION['sale_items'] ?? [];
 $sale_total = array_sum(array_column($sale_items, 'price'));
-$sale_points = array_sum(array_column($sale_items, 'points'));
 ?>
 
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title><?php echo $title;?> - Staff Portal</title>
-<link rel="icon" href="favicon.ico" type="image/x-icon">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="https://cdn.tailwindcss.com"></script>
-<style>
-    body { font-family: 'Inter', sans-serif; }
-    .btn-green { background-color: #16B981; }
-    .btn-green:hover { background-color: #059669; }
-    .btn-blue { background-color: #1E3A8A; }
-    .btn-blue:hover { background-color: #1E40AF; }
-    .btn-red { background-color: #EF4444; }
-    .btn-red:hover { background-color: #DC2626; }
-	
-	 /* Style untuk dropdown */
-    .relative { position: relative; }
-    .origin-top-right { transform-origin: top right; }
-    .absolute { position: absolute; }
-    .hidden { display: none; }
-    .block { display: block; }
-    
-    /* Ensure dropdown appears above other content */
-    #user-menu {
-        z-index: 1000;
-    }
-    
-    /* Mobile menu styling */
-    .mobile-menu {
-        transition: all 0.3s ease;
-    }
-</style>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title><?php echo $title;?> - Staff Portal</title>
+	<link rel="icon" href="favicon.ico" type="image/x-icon">
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+	<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+	<link href="https://cdn.jsdelivr.net/npm/tom-select/dist/css/tom-select.css" rel="stylesheet">
+	<script src="https://cdn.jsdelivr.net/npm/tom-select/dist/js/tom-select.complete.min.js"></script>
+	<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+	<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+	<script src="https://cdn.tailwindcss.com"></script>
+	<style>
+		body { font-family: 'Inter', sans-serif; }
+		.btn-green { background-color: #16B981; }
+		.btn-green:hover { background-color: #059669; }
+		.btn-blue { background-color: #1E3A8A; }
+		.btn-blue:hover { background-color: #1E40AF; }
+		.btn-red { background-color: #EF4444; }
+		.btn-red:hover { background-color: #DC2626; }
+		
+		 /* Style untuk dropdown */
+		.relative { position: relative; }
+		.origin-top-right { transform-origin: top right; }
+		.absolute { position: absolute; }
+		.hidden { display: none; }
+		.block { display: block; }
+		
+		/* Ensure dropdown appears above other content */
+		#user-menu {
+			z-index: 1000;
+		}
+		
+		/* Mobile menu styling */
+		.mobile-menu {
+			transition: all 0.3s ease;
+		}
+	</style>
 </head>
 <body class="bg-gray-50 text-gray-800">
 <div class="container mx-auto p-4 md:p-8">
@@ -243,14 +237,14 @@ $sale_points = array_sum(array_column($sale_items, 'points'));
         <nav id="mobile-menu" class="mobile-menu md:ml-4 w-full md:w-auto mt-4 md:mt-0 hidden md:block">
     <div class="flex flex-col md:flex-row space-y-2 md:space-y-0 md:space-x-2 w-full">
         <a href="index.php" class="nav-link px-4 py-2 rounded-lg <?php echo isActivePage('index.php'); ?>">Home</a>
-        <a href="staff.php" class="nav-link px-4 py-2 rounded-lg <?php echo isActivePage('staff.php'); ?>">Staff Portal</a>
+        <a href="staff.php" class="nav-link px-4 py-2 rounded-lg <?php echo isActivePage('staff.php'); ?>">Weight Portal</a>
         <a href="customer.php" class="nav-link px-4 py-2 rounded-lg <?php echo isActivePage('customer.php'); ?>">Customer Portal</a>
         <a href="admin.php" class="nav-link px-4 py-2 rounded-lg <?php echo isActivePage('admin.php'); ?>">Admin Dashboard</a>
         
         <!-- Dropdown for user menu with logout -->
         <div class="relative inline-block text-left">
             <button type="button" class="inline-flex justify-center items-center nav-link px-4 py-2 rounded-lg btn-green text-white font-semibold" id="user-menu-button">
-                Hi, <?php echo $_SESSION['staff_dept']; ?> ▼
+                Hi, <?php echo $_SESSION['staff_name']; ?> ▼
             </button>
             
             <div class="origin-top-right absolute right-0 mt-2 w-48 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 hidden" id="user-menu">
@@ -291,7 +285,7 @@ $sale_points = array_sum(array_column($sale_items, 'points'));
             <?php if ($customer): ?>
             <div class="mt-6 bg-blue-50 p-4 rounded-lg">
                 <h3 class="text-xl font-semibold text-blue-700">Active Customer: <?php echo $customer['customer_name']; ?></h3>
-                <p class="text-gray-600">IC: <?php echo $customer['customer_ic']; ?> | Phone: <?php echo $customer['customer_phone']; ?> | Points: <?php echo $customer['customer_points']; ?></p>
+                <p class="text-gray-600">IC: <?php echo $customer['customer_ic']; ?> | Phone: <?php echo $customer['customer_phone']; ?></p>
                 
                 <?php if (!empty($sales_history)): ?>
                 <h4 class="text-lg font-semibold mt-4 mb-2">Recycling History</h4>
@@ -310,7 +304,7 @@ $sale_points = array_sum(array_column($sale_items, 'points'));
                             <tr class="border-b">
                                 <td class="py-2 px-4"><?php echo $sale['transaction_date']; ?></td>
                                 <td class="py-2 px-4"><?php echo $sale['type_name']; ?></td>
-                                <td class="py-2 px-4"><?php echo $sale['weight']; ?>kg</td>
+                                <td class="py-2 px-4"><?php echo $sale['weight']; ?> kg</td>
                                 <td class="py-2 px-4"><?php echo formatCurrency($sale['subtotal']); ?></td>
                             </tr>
                             <?php endforeach; ?>
@@ -352,10 +346,12 @@ $sale_points = array_sum(array_column($sale_items, 'points'));
                 <div>
                     <label for="item_type" class="block text-sm font-medium text-gray-700 mb-1">Item Type</label>
                     <select id="item_type" name="item_type" class="w-full p-3 border border-gray-300 rounded-lg" required>
-                        <?php foreach ($item_prices as $type => $details): ?>
-                        <option value="<?php echo $type; ?>"><?php echo $type; ?> (RM<?php echo $details['price']; ?>/kg)</option>
-                        <?php endforeach; ?>
-                    </select>
+					<?php foreach ($item_prices as $type => $details): ?>
+						<option value="<?php echo $type; ?>">
+							<?php echo $type; ?> (RM <?php echo $details['price']; ?> /kg)
+						</option>
+					<?php endforeach; ?>
+</select>
                 </div>
                 <div>
                     <label for="weight" class="block text-sm font-medium text-gray-700 mb-1">Weight (kg)</label>
@@ -371,8 +367,8 @@ $sale_points = array_sum(array_column($sale_items, 'points'));
                     <ul class="space-y-2">
                         <?php foreach ($sale_items as $index => $item): ?>
                         <li class="flex justify-between items-center bg-white p-2 rounded">
-                            <span><?php echo $item['weight']; ?>kg of <?php echo $item['type']; ?> @ <?php echo formatCurrency($item_prices[$item['type']]['price']); ?>/kg (<?php echo $item_prices[$item['type']]['points']; ?> points/kg)</span>
-                            <span class="font-semibold"><?php echo formatCurrency($item['price']); ?> | <?php echo $item['points']; ?> points</span>
+                            <span><?php echo $item['weight']; ?> kg of <?php echo $item['type']; ?> @ <?php echo formatCurrency($item_prices[$item['type']]['price']); ?> /kg</span>
+                            <span class="font-semibold"><?php echo formatCurrency($item['price']); ?></span>
                         </li>
                         <?php endforeach; ?>
                     </ul>
@@ -381,8 +377,7 @@ $sale_points = array_sum(array_column($sale_items, 'points'));
                     <?php endif; ?>
                 </div>
                 <div class="text-right mt-4 text-2xl font-bold">
-                    Total: <span class="text-green-600"><?php echo formatCurrency($sale_total); ?></span> | 
-                    Points: <span class="text-blue-600"><?php echo $sale_points; ?></span>
+                    Total: <span class="text-green-600"><?php echo formatCurrency($sale_total); ?></span>
                 </div>
             </div>
 
@@ -398,14 +393,16 @@ $sale_points = array_sum(array_column($sale_items, 'points'));
 </div>
 
 <script>
-// Toggle mobile menu
-function toggleMobileMenu() {
+// toggle mobile menu
+function toggleMobileMenu() 
+{
     const menu = document.getElementById('mobile-menu');
     menu.classList.toggle('hidden');
 }
 
 // Toggle user dropdown menu
-function toggleUserMenu(event) {
+function toggleUserMenu(event) 
+{
     event.stopPropagation();
     const userMenu = document.getElementById('user-menu');
     if (userMenu) {
@@ -414,23 +411,37 @@ function toggleUserMenu(event) {
 }
 
 // Initialize when page loads
-document.addEventListener('DOMContentLoaded', function() {
+document.addEventListener('DOMContentLoaded', function() 
+{
     // Setup user menu button
     const userMenuButton = document.getElementById('user-menu-button');
-    if (userMenuButton) {
+    if (userMenuButton) 
+	{
         userMenuButton.addEventListener('click', toggleUserMenu);
     }
     
     // Close dropdown when clicking outside
-    document.addEventListener('click', function(event) {
+    document.addEventListener('click', function(event) 
+	{
         const userMenu = document.getElementById('user-menu');
         const userMenuButton = document.getElementById('user-menu-button');
         
         if (userMenu && userMenuButton && 
             !userMenu.contains(event.target) && 
-            !userMenuButton.contains(event.target)) {
+            !userMenuButton.contains(event.target)) 
+		{
             userMenu.classList.add('hidden');
         }
+    });
+});
+
+document.addEventListener("DOMContentLoaded", function() 
+{
+    new TomSelect("#item_type", 
+	{
+        create: false,
+        sortField: { field: "text", direction: "asc" },
+        placeholder: "Search item type..."
     });
 });
 </script>

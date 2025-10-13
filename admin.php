@@ -13,9 +13,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['generate_report']))
     
     if ($report_type === 'sales') 
 	{
+		// sales report
         $sql = "SELECT rt.transaction_date, c.customer_name, c.customer_ic, 
-                       GROUP_CONCAT(CONCAT(ti.weight, 'kg ', it.type_name) SEPARATOR ', ') as items,
-                       SUM(ti.subtotal) as total_amount, SUM(ti.points_earned) as total_points
+                       GROUP_CONCAT(CONCAT(ti.weight, 'kg ', it.type_name) SEPARATOR ', ') as items
                 FROM recycling_transactions rt
                 JOIN customer c ON rt.customer_id = c.customer_id
                 JOIN transaction_items ti ON rt.transaction_id = ti.transaction_id
@@ -26,7 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['generate_report']))
     } 
 	else 
 	{ // customers report
-        $sql = "SELECT c.customer_name, c.customer_ic, c.customer_phone, c.customer_points,
+        $sql = "SELECT c.customer_name, c.customer_ic, c.customer_phone,
                        COUNT(rt.transaction_id) as total_transactions,
                        SUM(rt.total_amount) as total_spent,
                        MAX(rt.transaction_date) as last_transaction
@@ -44,24 +44,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['generate_report']))
     }
 }
 
-// Get dashboard statistics
+// get dashboard statistics
 $stats = []; // declare skali je, and used by all xde data dalam tu. just a reserve place
 
-// get total customer from database
+// get total number customer from database
 $sql = "SELECT COUNT(*) as total_customers FROM customer";
 $result = $connect->query($sql);
 $stats['total_customers'] = $result->fetch_assoc()['total_customers'];
 
-// get total product from database
+// get total number product from database
 $sql = "SELECT COUNT(*) as total_product FROM item_types";
 $result = $connect->query($sql);
 $stats['total_product'] = $result->fetch_assoc()['total_product'];
 
-//get total staff from database
+//get total number staff from database
 $sql = "SELECT COUNT(*) as total_staff FROM staff";
 $result = $connect->query($sql);
 $stats['total_staff'] = $result->fetch_assoc()['total_staff'];
-
 
 $sql = "SELECT COUNT(*) as total_transactions FROM recycling_transactions WHERE transaction_date = CURDATE()";
 $result = $connect->query($sql);
@@ -70,10 +69,6 @@ $stats['today_transactions'] = $result->fetch_assoc()['total_transactions'];
 $sql = "SELECT SUM(total_amount) as total_revenue FROM recycling_transactions WHERE transaction_date = CURDATE()";
 $result = $connect->query($sql);
 $stats['today_revenue'] = $result->fetch_assoc()['total_revenue'] ?? 0;
-
-$sql = "SELECT SUM(customer_points) as total_points FROM customer";
-$result = $connect->query($sql);
-$stats['total_points'] = $result->fetch_assoc()['total_points'] ?? 0;
 
 // Handle CRUD operations
 if ($_SERVER['REQUEST_METHOD'] === 'POST') 
@@ -84,9 +79,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST')
         $name = $connect->real_escape_string($_POST['customer_name']);
         $ic = $connect->real_escape_string($_POST['customer_ic']);
         $phone = $connect->real_escape_string($_POST['customer_phone']);
+		$address = $connect->real_escape_string($_POST['customer_address']);
         
-        $sql = "INSERT INTO customer (customer_name, customer_ic, customer_phone) 
-                VALUES ('$name', '$ic', '$phone')";
+        $sql = "INSERT INTO customer (customer_name, customer_ic, customer_phone, customer_address) 
+                VALUES ('$name', '$ic', '$phone','$address')";
         
         if ($connect->query($sql)) 
 		{
@@ -100,15 +96,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST')
         exit();
     }
     
-    // Update Customer
+    // update Customer
     if (isset($_POST['update_customer'])) 
 	{
         $id = $connect->real_escape_string($_POST['customer_id']);
         $name = $connect->real_escape_string($_POST['customer_name']);
         $ic = $connect->real_escape_string($_POST['customer_ic']);
         $phone = $connect->real_escape_string($_POST['customer_phone']);
+		$address = $connect->real_escape_string($_POST['customer_address']);
         
-        $sql = "UPDATE customer SET customer_name='$name', customer_ic='$ic', customer_phone='$phone' 
+        $sql = "UPDATE customer SET customer_name='$name', customer_ic='$ic', customer_phone='$phone', customer_address='$address'
                 WHERE customer_id=$id";
         
         if ($connect->query($sql)) 
@@ -147,8 +144,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST')
 	{
         $name = $connect->real_escape_string($_POST['staff_name']);
         $dept = $connect->real_escape_string($_POST['staff_dept']);
+		$ic = $connect->real_escape_string($_POST['staff_ic']);
+		$password = $connect->real_escape_string($_POST['staff_password']); // only for save, wont be display in staff management
         
-        $sql = "INSERT INTO staff (staff_name, staff_dept) VALUES ('$name', '$dept')";
+        $sql = "INSERT INTO staff (staff_name, staff_ic, staff_dept, staff_password) VALUES ('$name', '$ic', '$dept','$password')";
         
         if ($connect->query($sql)) 
 		{
@@ -168,8 +167,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST')
         $id = $connect->real_escape_string($_POST['staff_id']);
         $name = $connect->real_escape_string($_POST['staff_name']);
         $dept = $connect->real_escape_string($_POST['staff_dept']);
+		$ic = $connect->real_escape_string($_POST['staff_ic']);
+		$password = $connect->real_escape_string($_POST['staff_password']);
         
-        $sql = "UPDATE staff SET staff_name='$name', staff_dept='$dept' WHERE staff_id=$id";
+        $sql = "UPDATE staff SET staff_name='$name', staff_ic='$ic', staff_dept='$dept', staff_password='$password' WHERE staff_id=$id";
         
         if ($connect->query($sql)) 
 		{
@@ -281,7 +282,7 @@ while ($row = $result->fetch_assoc())
     $staff_members[] = $row;
 }
 
-// Get all PRODUCT for CRUD operations (trial)
+// Get all PRODUCT for CRUD operations (succeed)
 $product_list = [];
 $sql = "SELECT * FROM item_types ORDER BY type_name";
 $result = $connect->query($sql);
@@ -315,7 +316,7 @@ while ($row = $result->fetch_assoc())
     .btn-yellow { background-color: #F59E0B; }
     .btn-yellow:hover { background-color: #D97706; }
     
-    /* Dropdown menu styles */
+    /* dropdown menu styles */
     .dropdown { position: relative; display: inline-block; }
     .dropdown-content {
         display: none;
@@ -328,6 +329,7 @@ while ($row = $result->fetch_assoc())
         border-radius: 0.5rem;
         overflow: hidden;
     }
+	
     .dropdown-content a {
         color: #374151;
         padding: 12px 16px;
@@ -335,12 +337,14 @@ while ($row = $result->fetch_assoc())
         display: block;
         transition: background-color 0.2s;
     }
+	
     .dropdown-content a:hover {
         background-color: #f3f4f6;
     }
+	
     .dropdown:hover .dropdown-content { display: block; }
     
-    /* Print Styles */
+    /* print Styles */
     @media print 
     {
         .no-print { display: none !important; }
@@ -370,19 +374,19 @@ while ($row = $result->fetch_assoc())
         <nav id="mobile-menu" class="mobile-menu md:ml-4 w-full md:w-auto mt-4 md:mt-0 hidden md:block">
             <div class="flex flex-col md:flex-row space-y-2 md:space-y-0 md:space-x-2 w-full">
                 <a href="index.php" class="nav-link px-4 py-2 rounded-lg <?php echo isActivePage('index.php'); ?>">Home</a>
-                <a href="staff.php" class="nav-link px-4 py-2 rounded-lg <?php echo isActivePage('staff.php'); ?>">Staff Portal</a>
+                <a href="login_staff.php" class="nav-link px-4 py-2 rounded-lg <?php echo isActivePage('login_staff.php'); ?>">Staff Portal</a>
                 <a href="customer.php" class="nav-link px-4 py-2 rounded-lg <?php echo isActivePage('customer.php'); ?>">Customer Portal</a>
                 <a href="admin.php" class="nav-link px-4 py-2 rounded-lg <?php echo isActivePage('admin.php'); ?>">Admin Dashboard</a>
                 
                 <!-- Admin Dropdown Menu -->
                 <div class="dropdown">
                     <a href="#" class="nav-link px-4 py-2 rounded-lg bg-blue-600 text-white font-semibold flex items-center">
-                        Admin <i class="fas fa-chevron-down ml-2 text-xs"></i>
+                        Hi, Admin <?php echo $_SESSION['admin_name']; ?><i class="fas fa-chevron-down ml-2 text-xs"></i>
                     </a>
                     <div class="dropdown-content">
                         <a href="edit_profile.php" class="px-4 py-2">Edit Profile</a>
 						<a href="reset_password.php" class="px-4 py-2">Reset Password</a>
-                        <a href="reports.php" class="px-4 py-2">Advanced Reports</a>
+                        <a href="reports.php" class="px-4 py-2">Reports</a>
                         <a href="logout.php" class="px-4 py-2 text-red-600 font-semibold">Logout</a>
                     </div>
                 </div>
@@ -390,7 +394,7 @@ while ($row = $result->fetch_assoc())
         </nav>
     </header>
 
-    <!-- [Rest of the content remains unchanged] -->
+    
 	    <main class="space-y-8">
          <?php if (isset($_SESSION['message']) &&  $_SESSION['message']): ?>
             <div class="bg-blue-100 border border-blue-400 text-blue-700 px-4 py-3 rounded relative" role="alert">
@@ -398,105 +402,29 @@ while ($row = $result->fetch_assoc())
             </div>
         <?php endif; ?>
 
-        <div class="bg-white p-6 rounded-xl shadow-lg">
+        <div class="bg-white p-6 rounded-xl shadow-2xl">
             <h2 class="text-2xl font-bold text-blue-800 mb-4 border-b pb-2">Dashboard Overview</h2>
             
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-6 text-center">
-                <div class="bg-blue-50 p-4 rounded-lg">
+                <div class="bg-blue-300 p-4 rounded-lg">
                     <h3 class="text-lg font-semibold text-blue-700">Total Customers</h3>
                     <p class="text-3xl font-bold text-blue-600 mt-2"><?php echo $stats['total_customers']; ?></p>
                 </div>
                 
-                <div class="bg-green-50 p-4 rounded-lg">
+                <div class="bg-green-300 p-4 rounded-lg">
                     <h3 class="text-lg font-semibold text-green-700">Today's Transactions</h3>
                     <p class="text-3xl font-bold text-green-600 mt-2"><?php echo $stats['today_transactions']; ?></p>
                 </div>
                 
-                <div class="bg-yellow-50 p-4 rounded-lg">
+                <div class="bg-yellow-300 p-4 rounded-lg">
                     <h3 class="text-lg font-semibold text-yellow-700">Today's Revenue</h3>
                     <p class="text-3xl font-bold text-yellow-600 mt-2"><?php echo formatCurrency($stats['today_revenue']); ?></p>
                 </div>
-                <!--
-                <div class="bg-purple-50 p-4 rounded-lg">
-                    <h3 class="text-lg font-semibold text-purple-700">Total Points</h3>
-                    <p class="text-3xl font-bold text-purple-600 mt-2"><?php echo $stats['total_points']; ?></p>
-                </div>
-				-->
             </div>
-        </div>
-
-        <div class="bg-white p-6 rounded-xl shadow-lg">
-            <h2 class="text-2xl font-bold text-blue-800 mb-4 border-b pb-2">Generate Reports</h2>
-            
-            <form method="POST" class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
-                <div>
-                    <label for="report_type" class="block text-sm font-medium text-gray-700 mb-1">Report Type</label>
-                    <select id="report_type" name="report_type" class="w-full p-3 border border-gray-300 rounded-lg" required>
-                        <option value="sales">Sales Transactions</option>
-                        <option value="customers">Customer Summary</option>
-                    </select>
-                </div>
-                
-                <div>
-                    <label for="start_date" class="block text-sm font-medium text-gray-700 mb-1">Start Date</label>
-                    <input type="date" id="start_date" name="start_date" class="w-full p-3 border border-gray-300 rounded-lg" required>
-                </div>
-                
-                <div>
-                    <label for="end_date" class="block text-sm font-medium text-gray-700 mb-1">End Date</label>
-                    <input type="date" id="end_date" name="end_date" class="w-full p-3 border border-gray-300 rounded-lg" required>
-                </div>
-                
-                <button type="submit" name="generate_report" class="btn-blue text-white font-bold py-3 px-6 rounded-lg transition">Generate Report</button>
-            </form>
-            
-            <?php if (!empty($report_data)): ?>
-            <div class="mt-6 printable-area">
-                <div class="flex justify-between items-center mb-4 no-print">
-                    <h3 class="text-xl font-semibold">Report Results</h3>
-                    <div class="space-x-2">
-                        <button onclick="window.print()" class="btn-blue text-white font-bold py-2 px-4 rounded-lg">
-                            <i class="fa-solid fa-print mr-2"></i> Print
-                        </button>
-                        <a href="generate_pdf.php?start_date=<?php echo $start_date; ?>&end_date=<?php echo $end_date; ?>&report_type=<?php echo $report_type; ?>" 
-                           class="btn-red text-white font-bold py-2 px-4 rounded-lg">
-                            <i class="fa-solid fa-file-pdf mr-2"></i> Export PDF
-                        </a>
-                    </div>
-                </div>
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left">
-                        <thead class="bg-gray-100">
-                            <tr>
-                                <?php foreach (array_keys($report_data[0]) as $column): ?>
-                                <th class="py-2 px-4"><?php echo ucwords(str_replace('_', ' ', $column)); ?></th>
-                                <?php endforeach; ?>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php foreach ($report_data as $row): ?>
-                            <tr class="border-b">
-                                <?php foreach ($row as $value): ?>
-                                <td class="py-2 px-4"><?php echo $value; ?></td>
-                                <?php endforeach; ?>
-                            </tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                    </table>
-                </div>
-                
-                <!-- Report Metadata -->
-                <div class="mt-4 text-sm text-gray-600 no-print">
-                    <p>Report generated on: <?php echo date('Y-m-d H:i:s'); ?></p>
-                    <p>Report type: <?php echo ucfirst($report_type); ?></p>
-                    <p>Date range: <?php echo $start_date . ' to ' . $end_date; ?></p>
-                </div>
-            </div>
-            <?php endif; ?>
         </div>
 
         <!-- Customer Management Section -->
-        <div class="bg-white p-6 rounded-xl shadow-lg">
+        <div class="bg-white p-6 rounded-xl shadow-2xl">
             <h2 class="text-2xl font-bold text-blue-800 mb-4 border-b pb-2">Customer Management</h2>
             
             <!-- Create Customer Form -->
@@ -515,6 +443,10 @@ while ($row = $result->fetch_assoc())
                         <label for="customer_phone" class="block text-sm font-medium text-gray-700 mb-1">Phone Number</label>
                         <input type="text" id="customer_phone" name="customer_phone" class="w-full p-3 border border-gray-300 rounded-lg" required>
                     </div>
+					<div>
+                        <label for="customer_address" class="block text-sm font-medium text-gray-700 mb-1">Address</label>
+                        <input type="text" id="customer_address" name="customer_address" class="w-full p-3 border border-gray-300 rounded-lg" required>
+                    </div>
                     <div class="flex items-end">
                         <button type="submit" name="create_customer" class="w-full btn-green text-white font-bold py-3 px-6 rounded-lg transition">Add Customer</button>
                     </div>
@@ -524,34 +456,36 @@ while ($row = $result->fetch_assoc())
             <!-- Customers Table -->
             <h3 class="text-xl font-semibold mb-3">All Customers: <u><?php echo $stats['total_customers']; ?></u></h3>
             <div class="overflow-x-auto">
-                <table class="w-full text-left">
+                <table class="w-full text-left text-xl">
                     <thead class="bg-gray-100">
                         <tr>
-                            <th class="py-2 px-4">ID</th>
                             <th class="py-2 px-4">Name</th>
                             <th class="py-2 px-4">IC Number</th>
                             <th class="py-2 px-4">Phone</th>
-                            <!--<th class="py-2 px-4">Points</th>-->
+							<th class="py-2 px-4">Address</th>
                             <th class="py-2 px-4">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
                         <?php foreach ($customers as $customer): ?>
                         <tr class="border-b">
-                            <td class="py-2 px-4"><?php echo $customer['customer_id']; ?></td>
                             <td class="py-2 px-4"><?php echo $customer['customer_name']; ?></td>
                             <td class="py-2 px-4"><?php echo $customer['customer_ic']; ?></td>
                             <td class="py-2 px-4"><?php echo $customer['customer_phone']; ?></td>
-                            <!--<td class="py-2 px-4"><?php echo $customer['customer_points']; ?></td>-->
+							<td class="py-2 px-4"><?php echo $customer['customer_address']; ?></td>
                             <td class="py-2 px-4">
                                 <div class="flex space-x-2">
                                     <!-- Edit Button -->
-                                    <button onclick="openEditCustomerModal(<?php echo $customer['customer_id']; ?>, '<?php echo $customer['customer_name']; ?>', '<?php echo $customer['customer_ic']; ?>', '<?php echo $customer['customer_phone']; ?>')" class="btn-yellow text-white font-bold py-1 px-3 rounded text-sm">Edit</button>
+                                    <button onclick="openEditCustomerModal(<?php echo $customer['customer_name']; ?>', 
+																																'<?php echo $customer['customer_ic']; ?>', 
+																																'<?php echo $customer['customer_phone']; ?>',  
+																																'<?php echo $customer['customer_address']; ?>')" 
+									class="btn-yellow text-white font-bold py-1 px-3 rounded ">Edit</button>
                                     
                                     <!-- Delete Form -->
                                     <form method="POST" onsubmit="return confirm('Are you sure you want to delete this customer?');">
                                         <input type="hidden" name="customer_id" value="<?php echo $customer['customer_id']; ?>">
-                                        <button type="submit" name="delete_customer" class="btn-red text-white font-bold py-1 px-3 rounded text-sm">Delete</button>
+                                        <button type="submit" name="delete_customer" class="btn-red text-white font-bold py-1 px-3 rounded">Delete</button>
                                     </form>
                                 </div>
                             </td>
@@ -563,13 +497,13 @@ while ($row = $result->fetch_assoc())
         </div>
 
         <!-- Staff Management Section -->
-        <div class="bg-white p-6 rounded-xl shadow-lg">
+        <div class="bg-white p-6 rounded-xl shadow-2xl">
             <h2 class="text-2xl font-bold text-blue-800 mb-4 border-b pb-2">Staff Management</h2>
             
             <!-- Create Staff Form -->
             <div class="mb-6 bg-blue-50 p-4 rounded-lg">
                 <h3 class="text-xl font-semibold text-blue-700 mb-3">Add New Staff</h3>
-                <form method="POST" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <form method="POST" class="grid grid-cols-1 md:grid-cols-4 gap-4">
                     <div>
                         <label for="staff_name" class="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
                         <input type="text" id="staff_name" name="staff_name" class="w-full p-3 border border-gray-300 rounded-lg" required>
@@ -577,6 +511,14 @@ while ($row = $result->fetch_assoc())
                     <div>
                         <label for="staff_dept" class="block text-sm font-medium text-gray-700 mb-1">Department</label>
                         <input type="text" id="staff_dept" name="staff_dept" class="w-full p-3 border border-gray-300 rounded-lg" required>
+                    </div>
+					<div>
+                        <label for="staff_ic" class="block text-sm font-medium text-gray-700 mb-1">IC</label>
+                        <input type="text" id="staff_ic" name="staff_ic" class="w-full p-3 border border-gray-300 rounded-lg" required>
+                    </div>
+					<div>
+                        <label for="staff_password" class="block text-sm font-medium text-gray-700 mb-1">Create Password</label>
+                        <input type="text" id="staff_password" name="staff_password" class="w-full p-3 border border-gray-300 rounded-lg" required>
                     </div>
                     <div class="flex items-end">
                         <button type="submit" name="create_staff" class="w-full btn-green text-white font-bold py-3 px-6 rounded-lg transition">Add Staff</button>
@@ -587,11 +529,11 @@ while ($row = $result->fetch_assoc())
             <!-- Staff Table -->
             <h3 class="text-xl font-semibold mb-3">All Staff Members: <u><?php echo $stats['total_staff']; ?></u></h3>
             <div class="overflow-x-auto">
-                <table class="w-full text-left">
+                <table class="w-full text-left text-xl">
                     <thead class="bg-gray-100">
                         <tr>
-                            <th class="py-2 px-4">ID</th>
                             <th class="py-2 px-4">Name</th>
+							<th class="py-2 px-4">IC</th>
                             <th class="py-2 px-4">Department</th>
                             <th class="py-2 px-4">Actions</th>
                         </tr>
@@ -599,18 +541,22 @@ while ($row = $result->fetch_assoc())
                     <tbody>
                         <?php foreach ($staff_members as $staff): ?>
                         <tr class="border-b">
-                            <td class="py-2 px-4"><?php echo $staff['staff_id']; ?></td>
                             <td class="py-2 px-4"><?php echo $staff['staff_name']; ?></td>
+							<td class="py-2 px-4"><?php echo $staff['staff_ic']; ?></td>
                             <td class="py-2 px-4"><?php echo $staff['staff_dept']; ?></td>
                             <td class="py-2 px-4">
                                 <div class="flex space-x-2">
                                     <!-- Edit Button -->
-                                    <button onclick="openEditStaffModal(<?php echo $staff['staff_id']; ?>, '<?php echo $staff['staff_name']; ?>', '<?php echo $staff['staff_dept']; ?>')" class="btn-yellow text-white font-bold py-1 px-3 rounded text-sm">Edit</button>
+                                    <button onclick="openEditStaffModal(<?php echo $staff['staff_name']; ?>', 
+																													'<?php echo $staff['staff_ic']; ?>', 
+																													'<?php echo $staff['staff_dept']; ?>', 
+																													'<?php echo $staff['staff_password']; ?>')" 
+									class="btn-yellow text-white font-bold py-1 px-3 rounded ">Edit</button>
                                     
                                     <!-- Delete Form -->
                                     <form method="POST" onsubmit="return confirm('Are you sure you want to delete this staff member?');">
                                         <input type="hidden" name="staff_id" value="<?php echo $staff['staff_id']; ?>">
-                                        <button type="submit" name="delete_staff" class="btn-red text-white font-bold py-1 px-3 rounded text-sm">Delete</button>
+                                        <button type="submit" name="delete_staff" class="btn-red text-white font-bold py-1 px-3 rounded ">Delete</button>
                                     </form>
                                 </div>
                             </td>
@@ -622,7 +568,7 @@ while ($row = $result->fetch_assoc())
         </div>
 		
 		 <!-- product management section -->
-		<div class="bg-white p-6 rounded-xl shadow-lg">
+		<div class="bg-white p-6 rounded-xl shadow-2xl">
             <h2 class="text-2xl font-bold text-blue-800 mb-4 border-b pb-2">Product Management</h2>
             
             <!-- create product form -->
@@ -646,11 +592,10 @@ while ($row = $result->fetch_assoc())
             <!-- Product Table -->
             <h3 class="text-xl font-semibold mb-3">All Product: <u><?php echo $stats['total_product']; ?></u></h3>
             <div class="overflow-x-auto">
-                <table class="w-full text-left">
+                <table class="w-full text-left text-xl">
                     <thead class="bg-gray-100">
                         <tr>
-                            <th class="py-2 px-4">ID</th>
-                            <th class="py-2 px-4">Product</th>
+                            <th class="py-2 px-4 text-center">Product</th>
                             <th class="py-2 px-4">Price</th>
                             <th class="py-2 px-4">Actions</th>
                         </tr>
@@ -658,18 +603,19 @@ while ($row = $result->fetch_assoc())
                     <tbody>
                         <?php foreach ($product_list as $product): ?>
                         <tr class="border-b">
-                            <td class="py-2 px-4"><?php echo $product['type_id']; ?></td>
-                            <td class="py-2 px-4"><?php echo $product['type_name']; ?></td>
-                            <td class="py-2 px-4"><?php echo $product['price_per_kg']; ?></td>
+                            <td class="py-2 px-4 text-center"><?php echo $product['type_name']; ?></td>
+                            <td class="py-2 px-4">RM <?php echo $product['price_per_kg']; ?></td>
                             <td class="py-2 px-4">
                                 <div class="flex space-x-2">
                                     <!-- Edit Button -->
-									<button onclick="openEditProductModal(<?php echo $product['type_id']; ?>, '<?php echo $product['type_name']; ?>', '<?php echo $product['price_per_kg']; ?>')" class="btn-yellow text-white font-bold py-1 px-3 rounded text-sm">Edit</button>
+									<button onclick="openEditProductModal(<?php echo $product['type_name']; ?>', 
+																															'<?php echo $product['price_per_kg']; ?>')" 
+									class="btn-yellow text-white font-bold py-1 px-3 rounded">Edit</button>
                                     
                                     <!-- Delete Form -->
                                     <form method="POST" onsubmit="return confirm('Are you sure you want to delete this product?');">
                                         <input type="hidden" name="type_id" value="<?php echo $product['type_id']; ?>">
-                                        <button type="submit" name="delete_product" class="btn-red text-white font-bold py-1 px-3 rounded text-sm">Delete</button>
+                                        <button type="submit" name="delete_product" class="btn-red text-white font-bold py-1 px-3 rounded ">Delete</button>
                                     </form>
                                 </div>
                             </td>
@@ -703,6 +649,11 @@ while ($row = $result->fetch_assoc())
                 <label for="edit_customer_phone" class="block text-sm font-medium text-gray-700 mb-1">Phone Number</label>
                 <input type="text" id="edit_customer_phone" name="customer_phone" class="w-full p-3 border border-gray-300 rounded-lg" required>
             </div>
+			
+			<div class="mb-4">
+                <label for="edit_customer_address" class="block text-sm font-medium text-gray-700 mb-1">Address</label>
+                <input type="text" id="edit_customer_address" name="customer_address" class="w-full p-3 border border-gray-300 rounded-lg" required>
+            </div>
             
             <div class="flex justify-end space-x-2">
                 <button type="button" onclick="closeEditCustomerModal()" class="bg-gray-300 text-gray-700 font-bold py-2 px-4 rounded">Cancel</button>
@@ -726,6 +677,16 @@ while ($row = $result->fetch_assoc())
             <div class="mb-4">
                 <label for="edit_staff_dept" class="block text-sm font-medium text-gray-700 mb-1">Department</label>
                 <input type="text" id="edit_staff_dept" name="staff_dept" class="w-full p-3 border border-gray-300 rounded-lg" required>
+            </div>
+			
+			<div class="mb-4">
+                <label for="edit_staff_ic" class="block text-sm font-medium text-gray-700 mb-1">IC</label>
+                <input type="text" id="edit_staff_ic" name="staff_ic" class="w-full p-3 border border-gray-300 rounded-lg" required>
+            </div>
+			
+			<div class="mb-4">
+                <label for="edit_staff_password" class="block text-sm font-medium text-gray-700 mb-1">Edit Password</label>
+                <input type="text" id="edit_staff_password" name="staff_password" class="w-full p-3 border border-gray-300 rounded-lg" required>
             </div>
             
             <div class="flex justify-end space-x-2">
@@ -771,12 +732,13 @@ function toggleMenu()
     menu.classList.toggle('block');
 }
 
-function openEditCustomerModal(id, name, ic, phone) 
+function openEditCustomerModal(id, name, ic, phone, address) 
 {
     document.getElementById('edit_customer_id').value = id;
     document.getElementById('edit_customer_name').value = name;
     document.getElementById('edit_customer_ic').value = ic;
     document.getElementById('edit_customer_phone').value = phone;
+	document.getElementById('edit_customer_address').value = address;
     document.getElementById('editCustomerModal').classList.remove('hidden');
 }
 
@@ -784,11 +746,13 @@ function closeEditCustomerModal() {
     document.getElementById('editCustomerModal').classList.add('hidden');
 }
 
-function openEditStaffModal(id, name, dept) 
+function openEditStaffModal(id, name, ic, dept, password) 
 {
     document.getElementById('edit_staff_id').value = id;
     document.getElementById('edit_staff_name').value = name;
+	document.getElementById('edit_staff_ic').value = ic;
     document.getElementById('edit_staff_dept').value = dept;
+	document.getElementById('edit_staff_password').value = password;
     document.getElementById('editStaffModal').classList.remove('hidden');
 }
 

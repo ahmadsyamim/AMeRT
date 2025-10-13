@@ -35,18 +35,16 @@ $report_type = $connect->real_escape_string(isset($_POST['report_type']) ? $_POS
 
 // retrieve semua jenis item that declared in database for pricing and name, save in array
 $item_prices = [];
-$sql = "SELECT type_name, price_per_kg, points_per_kg FROM item_types";
+$sql = "SELECT type_name, price_per_kg FROM item_types";
 $result = $connect->query($sql);
+
 if ($result) 
 {
 	// fetch_assoc = fetch data from database by row but all data
     while ($row = $result->fetch_assoc()) 
 	{
-        $item_prices[$row['type_name']] = 
-		[
-            'price' => $row['price_per_kg'],
-            'points' => $row['points_per_kg']
-        ];
+		// might remove this from array
+        $item_prices[$row['type_name']] = ['price' => $row['price_per_kg']];
     }
 }
 
@@ -61,6 +59,13 @@ function formatCurrency($amount)
 }
 
 // function to show message
+// to change into alert
+/*
+function showAlert($message) 
+{
+    echo "<script>alert(($message));</script>";
+}
+*/
 function showAlert($message) 
 {
     echo '<div class="alert alert-danger alert-dismissible fade show" role="alert">
@@ -68,6 +73,7 @@ function showAlert($message)
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="btn-close"></button>
     </div>';
 }
+
 
 // check kalau admin log in
 function isAdminLoggedIn() 
@@ -103,7 +109,7 @@ function getAdminInfo()
     return null;
 }
 
-// Function to check if current page matches the link
+// function to check if current page matches the link
 function isActivePage($pageName) 
 {
     $currentPage = basename($_SERVER['PHP_SELF']);

@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Sep 06, 2025 at 03:24 PM
+-- Generation Time: Sep 20, 2025 at 02:19 PM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -152,11 +152,14 @@ INSERT INTO `recycling_transactions` (`transaction_id`, `customer_id`, `transact
 (2, 3, '2025-08-29', 76.60, '2025-08-29 15:02:30', 'pending', 'system', NULL),
 (3, 1, '2025-08-30', 20.40, '2025-08-30 02:59:40', 'pending', 'system', NULL),
 (4, 2, '2025-09-01', 24.00, '2025-09-01 13:39:33', 'pending', 'system', NULL),
-(5, 2, '2025-09-03', 92.00, '2025-09-03 08:39:42', 'paid', '5', '2025-09-03 22:36:45'),
-(6, 2, '2025-09-03', 72.00, '2025-09-03 14:08:03', 'paid', '5', '2025-09-03 22:33:13'),
-(7, 2, '2025-09-03', 11.90, '2025-09-03 14:09:09', 'paid', '5', '2025-09-03 22:33:16'),
-(8, 1, '2025-09-03', 18.00, '2025-09-03 14:22:00', 'paid', '5', '2025-09-03 22:32:10'),
-(9, 2, '2025-09-05', 54.00, '2025-09-05 04:11:39', 'pending', 'system', NULL);
+(5, 2, '2025-09-03', 92.00, '2025-09-03 08:39:42', 'paid', 'Syafiq Adlan', '2025-09-03 22:36:45'),
+(6, 2, '2025-09-03', 72.00, '2025-09-03 14:08:03', 'paid', 'Syafiq Adlan', '2025-09-03 22:33:13'),
+(7, 2, '2025-09-03', 11.90, '2025-09-03 14:09:09', 'paid', 'Syafiq Adlan', '2025-09-03 22:33:16'),
+(8, 1, '2025-09-03', 18.00, '2025-09-03 14:22:00', 'paid', 'Syafiq Adlan', '2025-09-03 22:32:10'),
+(9, 2, '2025-09-05', 54.00, '2025-09-05 04:11:39', 'paid', 'Syafiq Adlan', '2025-09-09 10:27:47'),
+(10, 2, '2025-09-09', 6.50, '2025-09-09 02:15:38', 'paid', 'Syafiq Adlan', '2025-09-09 10:18:41'),
+(11, 2, '2025-09-09', 2400.00, '2025-09-09 06:25:09', 'paid', 'Syafiq Adlan', '2025-09-09 14:25:21'),
+(12, 2, '2025-09-10', 54.00, '2025-09-10 05:14:18', 'pending', 'system', NULL);
 
 -- --------------------------------------------------------
 
@@ -214,7 +217,10 @@ INSERT INTO `transaction_items` (`transaction_item_id`, `transaction_id`, `type_
 (12, 6, 8, 12.00, 72.00),
 (13, 7, 11, 14.00, 11.90),
 (14, 8, 1, 4.00, 18.00),
-(15, 9, 1, 12.00, 54.00);
+(15, 9, 1, 12.00, 54.00),
+(16, 10, 25, 13.00, 6.50),
+(17, 11, 42, 12.00, 2400.00),
+(18, 12, 1, 12.00, 54.00);
 
 --
 -- Indexes for dumped tables
@@ -288,7 +294,7 @@ ALTER TABLE `item_types`
 -- AUTO_INCREMENT for table `recycling_transactions`
 --
 ALTER TABLE `recycling_transactions`
-  MODIFY `transaction_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=10;
+  MODIFY `transaction_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=13;
 
 --
 -- AUTO_INCREMENT for table `staff`
@@ -300,7 +306,7 @@ ALTER TABLE `staff`
 -- AUTO_INCREMENT for table `transaction_items`
 --
 ALTER TABLE `transaction_items`
-  MODIFY `transaction_item_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=16;
+  MODIFY `transaction_item_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=19;
 
 --
 -- Constraints for dumped tables

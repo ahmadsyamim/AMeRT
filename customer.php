@@ -19,12 +19,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['login_customer']))
         
         // retrieve customer sales history - FIXED QUERY
         $customer_id = $customer['customer_id'];
-        $sql = "SELECT rt.*, ti.weight, ti.subtotal, ti.points_earned, it.type_name 
+        $sql = "SELECT rt.*, ti.weight, ti.subtotal, it.type_name 
                 FROM recycling_transactions rt 
                 JOIN transaction_items ti ON rt.transaction_id = ti.transaction_id 
                 JOIN item_types it ON ti.type_id = it.type_id 
                 WHERE rt.customer_id = $customer_id 
                 ORDER BY rt.transaction_date DESC";
+				
         $result = $connect->query($sql);
         
         if ($result) 
@@ -89,7 +90,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['login_customer']))
         <nav id="mobile-menu" class="mobile-menu md:ml-4 w-full md:w-auto mt-4 md:mt-0 hidden md:block">
             <div class="flex flex-col md:flex-row space-y-2 md:space-y-0 md:space-x-2 w-full">
                 <a href="index.php" class="nav-link px-4 py-2 rounded-lg <?php echo isActivePage('index.php'); ?>">Home</a>
-                <a href="staff.php" class="nav-link px-4 py-2 rounded-lg <?php echo isActivePage('staff.php'); ?>">Staff Portal</a>
+                <a href="login_staff.php" class="nav-link px-4 py-2 rounded-lg <?php echo isActivePage('login_staff.php'); ?>">Staff Portal</a>
                 <a href="customer.php" class="nav-link px-4 py-2 rounded-lg <?php echo isActivePage('customer.php'); ?>">Customer Portal</a>
                 <a href="admin.php" class="nav-link px-4 py-2 rounded-lg <?php echo isActivePage('admin.php'); ?>">Admin Dashboard</a>
                 <a href="login.php" class="nav-link px-4 py-2 rounded-lg btn-green text-white font-semibold">Login</a>
@@ -128,15 +129,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['login_customer']))
                     <p><span class="font-medium">IC Number:</span> <?php echo $customer['customer_ic']; ?></p>
                     <p><span class="font-medium">Phone:</span> <?php echo $customer['customer_phone']; ?></p>
                 </div>
-                
-				<!-- remove points section -->
-				<!--
-                <div class="bg-green-50 p-4 rounded-lg">
-                    <h3 class="text-lg font-semibold text-green-700">Rewards Summary</h3>
-                    <p class="mt-2 text-2xl font-bold text-green-600"><?php echo $customer['customer_points']; ?> Points</p>
-                    <p class="text-sm text-gray-600">Total points earned from recycling</p>
-                </div>
-				-->
                 
                 <div class="bg-yellow-50 p-4 rounded-lg" id="grid">
                     <h3 class="text-lg font-semibold text-yellow-700">Recycling Impact</h3>

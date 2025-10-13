@@ -3,7 +3,7 @@ include('config.php');
 
 // Get all item types from database
 $items = [];
-$sql = "SELECT type_name, price_per_kg, points_per_kg FROM item_types ORDER BY type_name";
+$sql = "SELECT type_name, price_per_kg FROM item_types ORDER BY type_name";
 $result = $connect->query($sql);
 
 if ($result) {
@@ -56,7 +56,6 @@ if ($result) {
                 <a href="staff.php" class="nav-link text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-100">Staff Portal</a>
                 <a href="customer.php" class="nav-link text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-100">Customer Portal</a>
                 <a href="admin.php" class="nav-link text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-100">Admin Dashboard</a>
-                <!--<a href="materials.php" class="nav-link text-gray-700 px-4 py-2 rounded-lg bg-blue-100 text-blue-800 font-semibold">Materials & Pricing</a>-->
                 <a href="login.php" class="nav-link text-gray-700 px-4 py-2 rounded-lg btn-green text-white font-semibold">Login</a>
             </div>
         </nav>
@@ -81,9 +80,6 @@ if ($result) {
                     <tr>
                         <th class="py-3 px-4 font-semibold text-gray-700">Material Type</th>
                         <th class="py-3 px-4 font-semibold text-gray-700">Price per kg</th>
-						<!--
-                        <th class="py-3 px-4 font-semibold text-gray-700">Points per kg</th>
-						-->
                         <th class="py-3 px-4 font-semibold text-gray-700">Category</th>
                     </tr>
                 </thead>
@@ -167,13 +163,6 @@ if ($result) {
                             </div>
                         </td>
                         <td class="py-3 px-4 font-semibold text-green-600">RM <?php echo number_format($item['price_per_kg'], 2); ?></td>
-						<!--
-                        <td class="py-3 px-4">
-                            <span class="bg-blue-100 text-blue-800 text-xs font-medium px-2.5 py-0.5 rounded">
-                                <?php echo number_format($item['points_per_kg']); ?> pts
-                            </span>
-                        </td>
-						-->
                         <td class="py-3 px-4">
                             <span class="bg-<?php echo $color; ?>-100 text-<?php echo $color; ?>-800 text-xl font-medium px-3.5 py-1.5 rounded">
                                 <?php echo $category; ?>
@@ -194,25 +183,6 @@ if ($result) {
                 <li>Global commodity prices</li>
                 <li>Quantity of materials being recycled</li>
             </ul>
-        </div>
-        
-        <div class="mt-6 bg-green-50 p-4 rounded-lg">
-            <h3 class="text-lg font-semibold text-green-800 mb-2">Points Rewards System</h3>
-            <p class="text-sm text-gray-600">For every kilogram of material recycled, you earn points that can be redeemed for various rewards:</p>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-3">
-                <div class="flex items-center">
-                    <i class="fa-solid fa-gift text-green-600 mr-2"></i>
-                    <span class="text-sm">Vouchers & Discounts</span>
-                </div>
-                <div class="flex items-center">
-                    <i class="fa-solid fa-ticket text-green-600 mr-2"></i>
-                    <span class="text-sm">Event Tickets</span>
-                </div>
-                <div class="flex items-center">
-                    <i class="fa-solid fa-store text-green-600 mr-2"></i>
-                    <span class="text-sm">Partner Rewards</span>
-                </div>
-            </div>
         </div>
         
         <div class="mt-8 flex flex-col md:flex-row justify-between items-center">

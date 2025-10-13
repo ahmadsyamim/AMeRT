@@ -35,7 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['login']))
 			// lead to admin staff
             header('Location: admin_staff.php');
         } 
-        else 
+        elseif  ($staff['staff_dept'] === 'weight') 
         {
 			// lead to weight staff
             header('Location: staff.php');

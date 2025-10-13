@@ -1,13 +1,14 @@
 <?php
-//session_start();
+//session_start();  //x perlu declare session_start() here sbb dh declare in login.php
 
-/* Check if admin is logged in
+
+// function below declared in config.php but mcm mana dia connect?
+/*Check if admin is logged in
 function isAdminLoggedIn() 
 {
     return isset($_SESSION['admin_logged_in']) && $_SESSION['admin_logged_in'] === true;
 }
 */
-
 
 // Redirect to admin page if already logged in
 function redirectIfLoggedIn() 
@@ -42,7 +43,8 @@ function clearAdminSession()
 // Get session message and clear it
 function getSessionMessage() 
 {
-    if (isset($_SESSION['message'])) {
+    if (isset($_SESSION['message'])) 
+	{
         $message = $_SESSION['message'];
         unset($_SESSION['message']);
         return $message;

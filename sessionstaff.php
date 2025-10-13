@@ -1,5 +1,5 @@
 <?php
-// Session functions for staff - NO session_start() here!
+// session functions for staff - no need session_start() here
 
 // Check if staff is logged in
 function isStaffLoggedIn() 
@@ -13,9 +13,12 @@ function redirectIfStaffLoggedIn()
     if (isStaffLoggedIn()) 
 	{
         $role = $_SESSION['staff_dept'] ?? '';
-        if ($role === 'admin') {
+        if ($role === 'admin') 
+		{
             header('Location: admin_staff.php');
-        } else {
+        } 
+		else 
+		{
             header('Location: staff.php');
         }
         exit();
