@@ -1,5 +1,5 @@
 <?php
-include('config.php'); // include file config to acces all the variable declared
+include('config.php'); // include file config to access all the variable declared
 requireAdminAuth();
 
 $admin_info = getAdminInfo();
@@ -11,23 +11,52 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile']))
     $username = $connect->real_escape_string($_POST['admin_username']);
     $email = $connect->real_escape_string($_POST['admin_email']);
     $admin_id = $admin_info['id'];
-    
-    $sql = "UPDATE admin SET admin_name='$name', admin_username='$username', admin_email='$email' 
-            WHERE admin_id=$admin_id";
-    
+
+    // ✅ Handle optional password update
+    $new_password = trim($_POST['new_password'] ?? '');
+    $confirm_password = trim($_POST['confirm_password'] ?? '');
+
+    if (!empty($new_password)) 
+    {
+        if ($new_password === $confirm_password) 
+        {
+            // Hash new password securely
+            $hashedPassword = password_hash($new_password, PASSWORD_DEFAULT);
+
+            $sql = "UPDATE admin 
+                    SET admin_name='$name', admin_username='$username', admin_email='$email', admin_password='$hashedPassword' 
+                    WHERE admin_id=$admin_id";
+        } 
+        else 
+        {
+            $_SESSION['message'] = 'Passwords do not match!';
+            header('Location: edit_profile.php');
+            exit();
+        }
+    } 
+    else 
+    {
+        // No password change
+        $sql = "UPDATE admin 
+                SET admin_name='$name', admin_username='$username', admin_email='$email' 
+                WHERE admin_id=$admin_id";
+    }
+
     if ($connect->query($sql)) 
-	{
+    {
         // Update session data
         $_SESSION['admin_name'] = $name;
         $_SESSION['admin_username'] = $username;
         $_SESSION['admin_email'] = $email;
         
-        $_SESSION['message'] = 'Profile updated successfully!'; // message appear 
-        header('Location: edit_profile.php'); // where user will be lead after the session ended
+        $_SESSION['message'] = !empty($new_password)
+            ? 'Profile and password updated successfully!'
+            : 'Profile updated successfully!';
+        header('Location: edit_profile.php');
         exit();
     } 
-	else 
-	{
+    else 
+    {
         $_SESSION['message'] = 'Error updating profile: ' . $connect->error;
     }
 }
@@ -51,7 +80,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile']))
     .btn-blue:hover { background-color: #1E40AF; }
     .btn-red { background-color: #EF4444; }
     .btn-red:hover { background-color: #DC2626; }
-    
+
     /* Dropdown menu styles */
     .dropdown { position: relative; display: inline-block; }
     .dropdown-content {
@@ -98,7 +127,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile']))
                 <a href="staff.php" class="nav-link px-4 py-2 rounded-lg <?php echo isActivePage('staff.php'); ?>">Staff Portal</a>
                 <a href="customer.php" class="nav-link px-4 py-2 rounded-lg <?php echo isActivePage('customer.php'); ?>">Customer Portal</a>
                 <a href="admin.php" class="nav-link px-4 py-2 rounded-lg <?php echo isActivePage('admin.php'); ?>">Admin Dashboard</a>
-                <!--<a href="reports.php" class="nav-link px-4 py-2 rounded-lg <?php echo isActivePage('reports.php'); ?>">Advanced Reports</a>-->
                 
                 <!-- Admin Dropdown Menu -->
                 <div class="dropdown">
@@ -139,6 +167,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile']))
             <div>
                 <label for="admin_email" class="block text-sm font-medium text-gray-700 mb-1">Email Address</label>
                 <input type="email" id="admin_email" name="admin_email" value="<?php echo $admin_info['email']; ?>" class="w-full p-3 border border-gray-300 rounded-lg" required>
+            </div>
+
+            <!-- ✅ Optional password change fields -->
+            <div>
+                <label for="new_password" class="block text-sm font-medium text-gray-700 mb-1">New Password (optional)</label>
+                <input type="password" id="new_password" name="new_password" class="w-full p-3 border border-gray-300 rounded-lg" placeholder="Leave blank to keep current password">
+            </div>
+
+            <div>
+                <label for="confirm_password" class="block text-sm font-medium text-gray-700 mb-1">Confirm New Password</label>
+                <input type="password" id="confirm_password" name="confirm_password" class="w-full p-3 border border-gray-300 rounded-lg" placeholder="Re-enter new password">
             </div>
             
             <div class="flex justify-end">

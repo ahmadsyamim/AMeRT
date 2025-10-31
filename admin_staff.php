@@ -175,6 +175,8 @@ function getTransactionItems($transaction_id)
 								Logged in as:<br>
 								<strong><?php echo $_SESSION['staff_name']; ?></strong>
 							</span>
+							<a href="reset_password_staff.php" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100" role="menuitem">Reset Password
+							</a>
 							<a href="logout_staff.php" class="block px-4 py-2 text-sm text-white bg-red-600 hover:bg-red-700" role="menuitem">
 								Logout
 							</a>

@@ -25,9 +25,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST')
         $name = $connect->real_escape_string($_POST['name']);
         $ic = $connect->real_escape_string($_POST['ic']);
         $phone = $connect->real_escape_string($_POST['phone']);
+		$address = $connect->real_escape_string($_POST['address']);
         
-        $sql = "INSERT INTO customer (customer_name, customer_ic, customer_phone) 
-                VALUES ('$name', '$ic', '$phone')";
+        $sql = "INSERT INTO customer (customer_name, customer_ic, customer_phone, customer_address)
+        VALUES ('$name', '$ic', '$phone', '$address')";
+
         
         if ($connect->query($sql)) 
 		{
@@ -253,6 +255,8 @@ $sale_total = array_sum(array_column($sale_items, 'price'));
                         Logged in as:<br>
                         <strong><?php echo $_SESSION['staff_name']; ?></strong>
                     </span>
+					<a href="reset_password_staff.php" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100" role="menuitem">Reset Password
+					</a>
                     <a href="logout_staff.php" class="block px-4 py-2 text-sm text-white bg-red-600 hover:bg-red-700" role="menuitem">
                         Logout
                     </a>
@@ -318,20 +322,29 @@ $sale_total = array_sum(array_column($sale_items, 'price'));
             <div id="new-customer-form" class="mt-6 hidden space-y-4 bg-blue-50 p-4 rounded-lg">
                 <h3 class="text-xl font-semibold text-blue-700">New Customer Registration</h3>
                 <form method="POST">
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                            <label for="name" class="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
-                            <input type="text" id="name" name="name" placeholder="Full Name" class="w-full p-3 border rounded-lg" required>
-                        </div>
-                        <div>
-                            <label for="ic" class="block text-sm font-medium text-gray-700 mb-1">IC Number</label>
-                            <input type="text" id="ic" name="ic" placeholder="IC Number" class="w-full p-3 border rounded-lg" required>
-                        </div>
-                        <div>
-                            <label for="phone" class="block text-sm font-medium text-gray-700 mb-1">Phone Number</label>
-                            <input type="text" id="phone" name="phone" placeholder="Phone Number" class="w-full p-3 border rounded-lg" required>
-                        </div>
-                    </div>
+                   <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+					<div>
+						<label for="name" class="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
+						<input type="text" id="name" name="name" placeholder="Full Name" class="w-full p-3 border rounded-lg" required>
+					</div>
+
+					<div>
+						<label for="ic" class="block text-sm font-medium text-gray-700 mb-1">IC Number</label>
+						<input type="text" id="ic" name="ic" placeholder="IC Number" class="w-full p-3 border rounded-lg" required>
+					</div>
+
+					<div>
+						<label for="phone" class="block text-sm font-medium text-gray-700 mb-1">Phone Number</label>
+						<input type="text" id="phone" name="phone" placeholder="Phone Number" class="w-full p-3 border rounded-lg" required>
+					</div>
+
+					<!-- ✅ New Address Field -->
+					<div>
+						<label for="address" class="block text-sm font-medium text-gray-700 mb-1">Address</label>
+						<input type="text" id="address" name="address" placeholder="Address" class="w-full p-3 border rounded-lg" required>
+					</div>
+				</div>
+
                     <button type="submit" name="register_customer" class="mt-4 btn-green text-white font-bold py-3 px-6 rounded-lg">Save Customer</button>
                 </form>
             </div>
