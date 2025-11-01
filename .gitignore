@@ -1,0 +1,41 @@
+# IDE and OS specific files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Vendor directory (if using Composer)
+/vendor/
+
+# Environment files
+.env
+.env.local
+.env.development
+.env.testing
+.env.production
+
+# Log files
+*.log
+
+# Temporary files
+*.tmp
+*.temp
+temp/
+tmp/
+
+# Cache files
+cache/
+*.cache
+
+# Build artifacts (if any)
+build/
+dist/
+
+# Configuration files that might contain sensitive data or vary per environment
+# (consider using .env files for these instead of committing them)
+config/*.local.php
+config/*.dev.php
+
+# PHP specific
+*.phar
+*.bak
